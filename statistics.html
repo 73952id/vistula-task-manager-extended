@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Statistics — Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .statistics-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .statistics-summary section { min-width: 0; }
+    .statistics-summary h2 { font-size: 1rem; }
+    .statistic-value { margin: 0; font-size: 2rem; font-weight: 700; }
+    .statistics-toolbar { margin: 1.25rem 0; }
+    .statistics-table { width: 100%; border-collapse: collapse; }
+    .statistics-table th, .statistics-table td { padding: .7rem; border-bottom: 1px solid #d6e0da; text-align: left; overflow-wrap: anywhere; }
+    .statistics-table th:last-child, .statistics-table td:last-child { width: 8rem; text-align: right; }
+    .statistics-table caption { text-align: left; margin-bottom: .75rem; }
+    #statistics-status[data-error="true"] { color: #a32121; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Task Statistics</h1>
+      <a href="index.html">Back to Task Manager</a>
+    </header>
+    <p>Contributor Student ID: <strong id="student-id">73438</strong></p>
+    <div class="statistics-toolbar">
+      <button id="refresh-statistics" type="button">Refresh Statistics</button>
+    </div>
+    <p id="statistics-status" role="status" aria-live="polite">Loading statistics…</p>
+    <div id="statistics-results" aria-busy="true">
+      <div class="statistics-summary">
+        <section aria-labelledby="total-heading">
+          <h2 id="total-heading">Total tasks</h2>
+          <p id="total-tasks" class="statistic-value">—</p>
+        </section>
+        <section aria-labelledby="completed-heading">
+          <h2 id="completed-heading">Completed tasks</h2>
+          <p id="completed-tasks" class="statistic-value">—</p>
+        </section>
+        <section aria-labelledby="incomplete-heading">
+          <h2 id="incomplete-heading">Incomplete tasks</h2>
+          <p id="incomplete-tasks" class="statistic-value">—</p>
+        </section>
+        <section aria-labelledby="rate-heading">
+          <h2 id="rate-heading">Completion rate</h2>
+          <p id="completion-rate" class="statistic-value">—</p>
+        </section>
+      </div>
+      <section aria-labelledby="categories-heading">
+        <h2 id="categories-heading">Tasks by category</h2>
+        <table class="statistics-table">
+          <caption>All categories, including those with no tasks</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Tasks</th></tr></thead>
+          <tbody id="category-statistics"></tbody>
+        </table>
+        <p id="no-categories" hidden>No categories yet.</p>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    import { listRows } from './api.js';
+
+    const refreshButton = document.getElementById('refresh-statistics');
+    const status = document.getElementById('statistics-status');
+    const results = document.getElementById('statistics-results');
+    const categoryBody = document.getElementById('category-statistics');
+    let loading = false;
+    let hasLoaded = false;
+
+    function renderStatistics(tasks, categories) {
+      const completed = tasks.filter(task => task.completed === true).length;
+      const counts = new Map(categories.map(category => [String(category.id), 0]));
+      for (const task of tasks) {
+        const categoryId = String(task.category_id);
+        if (counts.has(categoryId)) counts.set(categoryId, counts.get(categoryId) + 1);
+      }
+
+      document.getElementById('total-tasks').textContent = String(tasks.length);
+      document.getElementById('completed-tasks').textContent = String(completed);
+      document.getElementById('incomplete-tasks').textContent = String(tasks.length - completed);
+      document.getElementById('completion-rate').textContent =
+        `${tasks.length ? Math.round(completed / tasks.length * 100) : 0}%`;
+
+      categoryBody.replaceChildren();
+      for (const category of categories) {
+        const row = document.createElement('tr');
+        const name = document.createElement('th');
+        name.scope = 'row';
+        name.textContent = category.name;
+        const count = document.createElement('td');
+        count.textContent = String(counts.get(String(category.id)));
+        row.append(name, count);
+        categoryBody.append(row);
+      }
+      document.getElementById('no-categories').hidden = categories.length !== 0;
+    }
+
+    async function refreshStatistics() {
+      if (loading) return;
+      loading = true;
+      refreshButton.disabled = true;
+      results.setAttribute('aria-busy', 'true');
+      status.dataset.error = 'false';
+      status.textContent = 'Loading statistics…';
+      try {
+        const [tasks, categories] = await Promise.all([
+          listRows('extended_tasks', 'id,completed,category_id'),
+          listRows('extended_categories', 'id,name')
+        ]);
+        renderStatistics(tasks, categories);
+        hasLoaded = true;
+        status.textContent = 'Statistics updated. Completion rate is rounded to the nearest whole percent.';
+      } catch (error) {
+        status.dataset.error = 'true';
+        status.textContent = `Could not load statistics: ${error.message}. ${hasLoaded ? 'Previously loaded figures remain displayed. ' : ''}Please try Refresh Statistics again.`;
+      } finally {
+        loading = false;
+        refreshButton.disabled = false;
+        results.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    refreshButton.addEventListener('click', refreshStatistics);
+    refreshStatistics();
+  </script>
+</body>
+</html>
