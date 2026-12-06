@@ -3,7 +3,7 @@
 - Student ID — 73952.
 - GitHub Pages — [Vistula Task Manager Extended](https://73952id.github.io/vistula-task-manager-extended/).
 - Merged incoming PR — [Task statistics by student 73438](https://github.com/73952id/vistula-task-manager-extended/pull/1).
-- Merged reciprocal PR — [Contributor page for the partner's base assignment, by student 73952](https://github.com/valeriia73438/vistula-task-manager/pull/1).
+- Merged reciprocal PR — [Task statistics by student 73952 in the partner's extended project](https://github.com/valeriia73438/vistula-task-manager-extended/pull/1).
 
 ## Setup
 
