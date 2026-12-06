@@ -1,14 +1,14 @@
 # Vistula Task Manager Extended
 
-- Student ID — pending confirmation, also recorded in `info.json`.
-- GitHub Pages — pending the GitHub account and Pages deployment.
+- Student ID — 73952.
+- GitHub Pages — [Vistula Task Manager Extended](https://73952id.github.io/vistula-task-manager-extended/).
 - Incoming statistics PR and reciprocal statistics PR — add both links after merge.
 
 ## Setup
 
 1. Run `database.sql` in the Supabase SQL Editor. The assignment uses separate `extended_` tables. The script seeds University, Work, and Personal.
 2. Fill in `supabaseUrl` and `supabasePublishableKey` in `config.json` with the project URL and publishable key. Use sample data because visitors share the demonstration board. Keep secret keys and database credentials out of Git.
-3. Enter your student ID in `info.json`. Serve this folder over HTTP locally, then check creating a category, adding a task, changing its category, toggling completion, filtering, deleting, and refreshing.
+3. Serve this folder over HTTP locally, then check creating a category, adding a task, changing its category, toggling completion, filtering, deleting, and refreshing.
 4. Push to the new public repository `vistula-task-manager-extended`. In GitHub Pages choose **Deploy from a branch**, select `main` and `/ (root)`, and save. Record the deployed URL here after it opens successfully.
 
 ## Database
