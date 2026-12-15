@@ -4,6 +4,7 @@ const taskForm = document.querySelector('#task-form');
 const categoryForm = document.querySelector('#category-form');
 const categoryFilter = document.querySelector('#category-filter');
 const statusFilter = document.querySelector('#status-filter');
+const studentFilter = document.querySelector('#student-filter');
 const taskList = document.querySelector('#tasks');
 const status = document.querySelector('#status');
 const cancel = document.querySelector('#cancel');
@@ -53,11 +54,13 @@ function button(label, action) {
   return element;
 }
 
+
 function renderTasks() {
   const visible = tasks.filter(task =>
-    (!categoryFilter.value || String(task.category_id) === categoryFilter.value) &&
-    (!statusFilter.value || String(task.completed) === statusFilter.value)
-  );
+  (!categoryFilter.value || String(task.category_id) === categoryFilter.value) &&
+  (!statusFilter.value || String(task.completed) === statusFilter.value) &&
+  (!studentFilter.value || String(task.user_id) === studentFilter.value)
+);
   taskList.replaceChildren(...visible.map(task => {
     const row = document.createElement('li');
     row.className = 'task';
@@ -107,7 +110,7 @@ function resetTaskForm() {
 }
 
 async function changeTask(method, id, body) {
-  const taskSelect = 'id,title,completed,category_id,category:extended_categories(name)';
+  const taskSelect = 'id,title,completed,category_id,user_id,category:extended_categories(name)';
   const query = method === 'DELETE' ? { select: 'id' } : { select: taskSelect };
   if (id !== null) query.id = 'eq.' + id;
   const [row] = await request('extended_tasks', { method, query, body });
@@ -149,9 +152,10 @@ taskForm.addEventListener('submit', event => {
   }
   mutate(async () => {
     await saveTask(editingId === null ? 'POST' : 'PATCH', editingId, {
-      title: taskTitle,
-      category_id: Number(category.value)
-    });
+  title: taskTitle,
+  category_id: Number(category.value),
+  ...(studentFilter.value ? { user_id: Number(studentFilter.value) } : {})
+});
     resetTaskForm();
   }, 'Task saved.');
 });
@@ -179,13 +183,17 @@ cancel.addEventListener('click', () => {
 category.addEventListener('change', () => setBusy(busy));
 categoryFilter.addEventListener('change', renderTasks);
 statusFilter.addEventListener('change', renderTasks);
+studentFilter.addEventListener('change', renderTasks);
 
 try {
   tasks = (await listRows('extended_tasks',
-    'id,title,completed,category_id,category:extended_categories(name)')).reverse();
+    'id,title,completed,category_id,user_id,category:extended_categories(name)')).reverse();
   categories = (await listRows('extended_categories', 'id,name'))
     .sort((a, b) => a.name.localeCompare(b.name));
   renderCategories();
+  for (const student of await listRows('users', 'id,name')) {
+  studentFilter.add(new Option(student.name, student.id));
+  }
   renderTasks();
   setBusy(false);
   report('');
